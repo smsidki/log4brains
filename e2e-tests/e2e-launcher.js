@@ -1,5 +1,4 @@
 const execa = require("execa");
-const rimraf = require("rimraf");
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
@@ -17,7 +16,7 @@ async function usingTempDir(fn) {
   try {
     return await fn(folder);
   } finally {
-    rimraf.sync(folder);
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 

@@ -18,7 +18,7 @@ module.exports = withBundleAnalyzer({
     PROJECT_ROOT: __dirname, // https://github.com/vercel/next.js/issues/8251
     VERSION: packageJson.version
   },
-  webpack(config, { webpack, buildId }) {
+  webpack(config, { webpack, buildId, isServer }) {
     // For cache invalidation purpose (thanks https://github.com/vercel/next.js/discussions/14743)
     config.plugins.push(
       new webpack.DefinePlugin({
@@ -37,8 +37,11 @@ module.exports = withBundleAnalyzer({
       return /node_modules/.test(excludePath.replace(config.context, ""));
     };
 
-    // To avoid issues with fsevents during the build, especially on macOS
+    // Keep server-only Node packages external (avoids fsevents/chokidar and ES2020+ parse errors in webpack 4)
     config.externals.push("chokidar");
+    if (isServer) {
+      config.externals.push("@log4brains/core");
+    }
 
     return config;
   },

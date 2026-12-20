@@ -4,6 +4,7 @@ import { previewCommand, buildCommand } from "./commands";
 
 type StartEditorCommandOpts = {
   port: string;
+  host: string;
   open: boolean;
 };
 type BuildCommandOpts = {
@@ -25,6 +26,11 @@ export function createWebCli({ appConsole }: Deps): commander.Command {
         "If provided, will automatically open your browser to this specific ADR"
     })
     .option("-p, --port <port>", "Port to listen on", "4004")
+    .option(
+      "-H, --host <host>",
+      "Host to listen on",
+      process.env.LOG4BRAINS_HOST || "127.0.0.1"
+    )
     .option("--no-open", "Do not open the browser automatically", false)
     .action(
       (adr: string, opts: StartEditorCommandOpts): Promise<void> => {
@@ -32,7 +38,8 @@ export function createWebCli({ appConsole }: Deps): commander.Command {
           { appConsole },
           parseInt(opts.port, 10),
           opts.open,
-          adr
+          adr,
+          opts.host
         );
       }
     );

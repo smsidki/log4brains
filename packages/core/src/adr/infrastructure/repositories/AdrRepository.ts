@@ -1,7 +1,7 @@
 /* eslint-disable class-methods-use-this */
 import fs, { promises as fsP } from "fs";
 import path from "path";
-import simpleGit, { SimpleGit } from "simple-git";
+import { simpleGit, SimpleGit } from "simple-git";
 import { AdrRepository as IAdrRepository } from "@src/adr/application";
 import {
   Adr,
@@ -119,7 +119,7 @@ export class AdrRepository implements IAdrRepository {
     let retry = 0;
     do {
       // eslint-disable-next-line no-await-in-loop
-      logs = (await this.git.log([file.path.absolutePath])).all;
+      logs = (await this.git.log(["--", file.path.absolutePath])).all;
 
       // TODO: debug this strange bug
       // Sometimes, especially during snapshot testing, the `git log` command retruns nothing.
