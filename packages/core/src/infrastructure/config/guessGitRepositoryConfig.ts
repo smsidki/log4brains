@@ -1,19 +1,32 @@
+import fs from "fs";
 import gitUrlParse from "git-url-parse";
-import parseGitConfig from "parse-git-config";
 import path from "path";
 import { GitRepositoryConfig, Log4brainsConfig, gitProviders } from "./schema";
 
-type GitRemoteConfig = {
-  url: string;
-};
-function isGitRemoteConfig(
-  remoteConfig: unknown
-): remoteConfig is GitRemoteConfig {
-  return (
-    typeof remoteConfig === "object" &&
-    remoteConfig !== null &&
-    "url" in remoteConfig
-  );
+function readOriginUrlFromGitConfig(configPath: string): string | undefined {
+  let content: string;
+  try {
+    content = fs.readFileSync(configPath, "utf8");
+  } catch {
+    return undefined;
+  }
+
+  let inOriginSection = false;
+  const lines = content.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    if (line && !line.startsWith("#") && !line.startsWith(";")) {
+      if (line.startsWith("[") && line.endsWith("]")) {
+        inOriginSection = /^\[remote\s+"origin"\]$/i.test(line);
+      } else if (inOriginSection) {
+        const match = /^url\s*=\s*(.+)$/i.exec(line);
+        if (match) {
+          return match[1].trim().replace(/^"(.*)"$/, "$1");
+        }
+      }
+    }
+  }
+  return undefined;
 }
 
 export function guessGitRepositoryConfig(
@@ -23,14 +36,8 @@ export function guessGitRepositoryConfig(
   // URL
   let url = existingConfig.project.repository?.url;
   if (!url) {
-    // Try to guess from the current Git configuration
-    // We use parse-git-config and not SimpleGit because we want this method to remain synchronous
-    const gitConfig = parseGitConfig.sync({
-      path: path.join(workdir, ".git/config")
-    });
-    if (isGitRemoteConfig(gitConfig['remote "origin"'])) {
-      url = gitConfig['remote "origin"'].url;
-    }
+    // Read .git/config directly to stay synchronous without prototype-pollutable INI parsers
+    url = readOriginUrlFromGitConfig(path.join(workdir, ".git/config"));
   }
   if (!url) {
     return undefined;

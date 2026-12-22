@@ -1,7 +1,7 @@
-import cheerio from "cheerio";
+import * as cheerio from "cheerio";
 
 export class CheerioMarkdownElement {
-  constructor(private readonly cheerioElt: cheerio.Cheerio) {}
+  constructor(private readonly cheerioElt: cheerio.Cheerio<cheerio.AnyNode>) {}
 
   get startLine(): number | undefined {
     const data = this.cheerioElt.data("sourceLineStart") as string | undefined;

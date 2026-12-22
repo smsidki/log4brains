@@ -82,7 +82,7 @@ export function Markdown({ children, onCompiled }: MarkdownProps) {
 
   const router = useRouter();
 
-  const renderedMarkdown = useMemo(
+  const renderedMarkdown = useMemo<JSX.Element>(
     () =>
       mdCompiler(
         children.replace(
@@ -92,7 +92,7 @@ export function Markdown({ children, onCompiled }: MarkdownProps) {
           `(${router?.basePath}$1)`
         ),
         options
-      ),
+      ) as JSX.Element,
     [children, router]
   );
 

@@ -1,6 +1,6 @@
 import next from "next";
 import { createServer } from "http";
-import SocketIO from "socket.io";
+import { Server as SocketIO } from "socket.io";
 import chalk from "chalk";
 import open from "open";
 import type { AppConsole } from "@log4brains/cli-common";
@@ -15,11 +15,16 @@ function isSystemError(obj: unknown): obj is SystemError {
   return obj instanceof Error && "code" in obj;
 }
 
+function getDisplayHost(host: string): string {
+  return host === "127.0.0.1" || host === "0.0.0.0" ? "localhost" : host;
+}
+
 export async function previewCommand(
   { appConsole }: Deps,
   port: number,
   openBrowser: boolean,
-  adrSlug?: string
+  adrSlug?: string,
+  host = "127.0.0.1"
 ): Promise<void> {
   process.env.NEXT_TELEMETRY_DISABLED = "1";
   const dev = process.env.NODE_ENV === "development";
@@ -51,7 +56,7 @@ export async function previewCommand(
   const srv = createServer(app.getRequestHandler());
 
   // FileWatcher with Socket.io
-  const io = SocketIO(srv);
+  const io = new SocketIO(srv);
 
   const { fileWatcher } = getL4bInstance();
   fileWatcher.subscribe((event) => {
@@ -67,11 +72,12 @@ export async function previewCommand(
           // This code catches EADDRINUSE error if the port is already in use
           srv.on("error", reject);
           srv.on("listening", () => resolve());
-          srv.listen(port);
+          srv.listen(port, host);
         })
     );
   } catch (err) {
     appConsole.stopSpinner();
+    const displayHost = getDisplayHost(host);
 
     if (isSystemError(err) && err.code === "EADDRINUSE") {
       if (openBrowser && adrSlug) {
@@ -80,7 +86,7 @@ export async function previewCommand(
             "Log4brains is already started. We open the browser and exit"
           )
         );
-        await open(`http://localhost:${port}/adr/${adrSlug}`);
+        await open(`http://${displayHost}:${port}/adr/${adrSlug}`);
         process.exit(0);
       }
 
@@ -98,10 +104,11 @@ export async function previewCommand(
     throw err;
   }
 
+  const displayHost = getDisplayHost(host);
   appConsole.stopSpinner();
   appConsole.println(
     `Your Log4brains preview is 🚀 on ${chalk.underline.blueBright(
-      `http://localhost:${port}/`
+      `http://${displayHost}:${port}/`
     )}`
   );
   appConsole.println(
@@ -121,6 +128,8 @@ export async function previewCommand(
   }
 
   if (openBrowser) {
-    await open(`http://localhost:${port}/${adrSlug ? `adr/${adrSlug}` : ""}`);
+    await open(
+      `http://${displayHost}:${port}/${adrSlug ? `adr/${adrSlug}` : ""}`
+    );
   }
 }

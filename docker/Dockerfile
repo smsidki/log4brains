@@ -6,6 +6,7 @@ USER node
 WORKDIR /workdir
 ENV NPM_CONFIG_PREFIX=/home/node/.npm-global
 ENV PATH=$PATH:/home/node/.npm-global/bin
+ENV LOG4BRAINS_HOST=0.0.0.0
 
 RUN npm install -g log4brains@${LOG4BRAINS_VERSION}
 
